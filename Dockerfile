@@ -6,14 +6,19 @@ WORKDIR /app
 RUN npm install -g @google/gemini-cli || true
 
 COPY package*.json ./
-RUN npm ci --omit=dev || npm install --omit=dev
+# Full install: typescript (tsc) is a devDependency and is required
+# by `npm run build`. Omitting dev deps left dist/ unbuilt.
+RUN npm ci || npm install
 
 COPY . .
-RUN npm run build || true
+# Fail the image build if compilation fails instead of shipping
+# a container with no dist/index.js.
+RUN npm run build && npm prune --omit=dev && test -f dist/index.js
 
 ENV PORT=8080
 ENV HOST=0.0.0.0
-
 EXPOSE 8080
 
-CMD ["node", "dist/index.js"]
+# dist/index.js is a stdio MCP server and never binds a port, so run
+# the HTTP bridge: it serves /health and forwards /mcp to the server.
+CMD ["node", "render-http.mjs"]

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gemini-mcp-tool
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: HOST
+        value: 0.0.0.0
